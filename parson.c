@@ -84,11 +84,7 @@
 #undef malloc
 #undef free
 
-#if defined(isnan) && defined(isinf)
-#define IS_NUMBER_INVALID(x) (isnan((x)) || isinf((x)))
-#else
-#define IS_NUMBER_INVALID(x) (((x) * 0.0) != 0.0)
-#endif
+#define IS_NUMBER_INVALID(x) (!isfinite(x))
 
 #define OBJECT_INVALID_IX ((size_t)-1)
 
