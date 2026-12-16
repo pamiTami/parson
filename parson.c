@@ -84,7 +84,7 @@
 #undef malloc
 #undef free
 
-#define IS_NUMBER_INVALID(x) (!isfinite(x))
+#define IS_NUMBER_INVALID(x) (((x) * 0.0) != 0.0)
 
 #define OBJECT_INVALID_IX ((size_t)-1)
 
