@@ -1,0 +1,66 @@
+name: SAST Security Gate
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sast:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Install Cppcheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cppcheck
+          cppcheck --version
+
+      - name: Run SAST analysis
+        run: |
+          cppcheck --enable=warning,style,performance,portability \
+            --language=c --std=c99 -I. \
+            --xml --xml-version=2 \
+            parson.c tests.c 2> cppcheck-report.xml
+
+      - name: Upload SAST report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cppcheck-report
+          path: cppcheck-report.xml
+
+      - name: Security Gate
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          import sys
+
+          root = ET.parse("cppcheck-report.xml").getroot()
+          errors = root.findall(".//error")
+
+          failures = [
+              e for e in errors
+              if e.get("severity") == "error"
+          ]
+
+          print("Total diagnostics:", len(errors))
+          print("Blocking diagnostics:", len(failures))
+
+          for e in failures:
+              print(e.get("id"), e.get("msg"))
+
+          if failures:
+              print("Security Gate: FAILED")
+              sys.exit(1)
+
+          print("Security Gate: PASSED")
+          PY
